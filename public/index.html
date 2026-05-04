@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polyglot Sandbox — Code Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #020617; /* Slate 950 */
+      --surface:   rgba(15, 23, 42, 0.65); /* Slate 900 glass */
+      --surface2:  rgba(30, 41, 59, 0.5); /* Slate 800 */
+      --border:    rgba(51, 65, 85, 0.5); /* Slate 700 */
+      --accent:    #6366f1; /* Indigo 500 */
+      --accent-glow: rgba(99, 102, 241, 0.4);
+      --accent2:   #10b981; /* Emerald 500 */
+      --warn:      #ef4444; /* Red 500 */
+      --text:      #f8fafc; /* Slate 50 */
+      --muted:     #94a3b8; /* Slate 400 */
+      --python:    #3b82f6; /* Blue 500 */
+      --nodejs:    #22c55e; /* Green 500 */
+      --c:         #94a3b8; /* Slate 400 */
+      --cpp:       #0ea5e9; /* Sky 500 */
+      --java:      #f59e0b; /* Amber 500 */
+      --radius:    16px;
+      --mono:      'JetBrains Mono', 'Fira Code', monospace;
+      --sans:      'Inter', sans-serif;
+      --display:   'Outfit', sans-serif;
+    }
+
+    html, body { 
+      height: 100%; 
+      background: var(--bg); 
+      color: var(--text); 
+      font-family: var(--sans); 
+      overflow: hidden;
+    }
+
+    /* ── Animated Background Orbs ──────────────────────────────── */
+    .bg-orbs {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4;
+      animation: float 20s infinite alternate ease-in-out;
+    }
+    .orb-1 { width: 600px; height: 600px; background: rgba(99, 102, 241, 0.3); top: -200px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 500px; height: 500px; background: rgba(139, 92, 246, 0.2); bottom: -100px; right: -100px; animation-delay: -5s; }
+    .orb-3 { width: 400px; height: 400px; background: rgba(16, 185, 129, 0.15); top: 40%; left: 50%; animation-delay: -10s; }
+    
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -50px) scale(1.1); }
+      66% { transform: translate(-20px, 20px) scale(0.9); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    /* ── Layout ───────────────────────────────────────────── */
+    .app { 
+      position: relative; z-index: 1; display: flex; flex-direction: column; height: 100vh;
+      background: linear-gradient(180deg, rgba(2,6,23,0) 0%, rgba(2,6,23,0.8) 100%);
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      padding: 16px 32px;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 16px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3), inset 0 0 0 1px rgba(255,255,255,0.2);
+    }
+    .header-text h1 { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -0.5px; background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .header-text p  { font-size: 13px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+    
+    .status-pill {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);
+      color: var(--accent2); font-size: 13px; font-weight: 600;
+      padding: 6px 14px; border-radius: 24px;
+      font-family: var(--display); letter-spacing: 0.3px;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.05);
+      transition: all 0.3s ease;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; box-shadow: 0 0 8px var(--accent2); }
+    @keyframes pulse { 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:.5; transform:scale(0.8);} }
+
+    /* ── Main grid ────────────────────────────────────────── */
+    main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px; max-width: 1800px; margin: 0 auto; width: 100%; height: calc(100vh - 75px); }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; overflow-y: auto; height: auto; } }
+
+    /* ── Panel base ───────────────────────────────────────── */
+    .panel { 
+      display: flex; flex-direction: column; 
+      background: var(--surface);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.05);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px 24px;
+      background: rgba(15, 23, 42, 0.4);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      flex-shrink: 0;
+    }
+    .panel-header h2 { font-family: var(--display); font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+
+    /* ── Language tabs ────────────────────────────────────── */
+    .lang-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-left: 10px; }
+    .lang-btn {
+      padding: 6px 16px; border-radius: 20px; border: 1px solid transparent;
+      background: rgba(30, 41, 59, 0.6); color: var(--muted); font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); font-family: var(--sans);
+    }
+    .lang-btn:hover { background: rgba(51, 65, 85, 0.8); color: var(--text); transform: translateY(-1px); }
+    .lang-btn.active { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .lang-btn.active[data-lang="python"]  { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.3); color: #60a5fa; box-shadow: 0 0 15px rgba(59,130,246,.1); }
+    .lang-btn.active[data-lang="nodejs"]  { background: rgba(34,197,94,.15);  border-color: rgba(34,197,94,.3);  color: #4ade80; box-shadow: 0 0 15px rgba(34,197,94,.1); }
+    .lang-btn.active[data-lang="c"]       { background: rgba(148,163,184,.15);border-color: rgba(148,163,184,.3);color: #cbd5e1; box-shadow: 0 0 15px rgba(148,163,184,.1); }
+    .lang-btn.active[data-lang="cpp"]     { background: rgba(14,165,233,.15); border-color: rgba(14,165,233,.3); color: #38bdf8; box-shadow: 0 0 15px rgba(14,165,233,.1); }
+    .lang-btn.active[data-lang="java"]    { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.3); color: #fbbf24; box-shadow: 0 0 15px rgba(245,158,11,.1); }
+
+    /* ── Code editor & Input ─────────────────────────────────────── */
+    .editor-wrap { position: relative; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    #code-editor, #input-editor {
+      flex: 1; width: 100%; height: 100%;
+      background: transparent; color: var(--text);
+      font-family: var(--mono); font-size: 14px; line-height: 1.7;
+      padding: 24px; border: none; outline: none; resize: none;
+      tab-size: 4; caret-color: var(--accent);
+    }
+    #code-editor::placeholder, #input-editor::placeholder { color: rgba(148, 163, 184, 0.5); }
+
+    /* ── Toolbar ──────────────────────────────────────────── */
+    .toolbar {
+      padding: 16px 24px;
+      background: rgba(15, 23, 42, 0.6);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      flex-shrink: 0;
+    }
+    .run-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 28px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      color: #fff; font-weight: 600; font-size: 15px; font-family: var(--display); letter-spacing: 0.5px;
+      cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap;
+      box-shadow: 0 4px 15px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .run-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 25px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,0.2); }
+    .run-btn:active:not(:disabled) { transform: translateY(0); box-shadow: 0 2px 10px var(--accent-glow); }
+    .run-btn:disabled { opacity: .7; cursor: not-allowed; filter: saturate(0.5); }
+    .run-btn .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .clear-btn {
+      padding: 9px 18px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.5); color: var(--muted); font-size: 14px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s; font-family: var(--sans);
+    }
+    .clear-btn:hover { background: rgba(51, 65, 85, 0.8); color: var(--text); border-color: rgba(148,163,184,0.3); }
+
+    .char-count { margin-left: auto; font-size: 12px; color: var(--muted); font-family: var(--mono); background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 6px; }
+
+    /* ── Output panel ─────────────────────────────────────── */
+    .output-panel { display: flex; flex-direction: column; }
+    .output-body { flex: 1; padding: 24px; overflow-y: auto; }
+
+    /* ── Result card ──────────────────────────────────────── */
+    .placeholder {
+      height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; color: var(--muted); text-align: center; animation: fadeIn 0.5s ease;
+    }
+    .placeholder .icon { font-size: 48px; opacity: .5; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.2)); }
+    .placeholder p { font-size: 15px; line-height: 1.6; max-width: 250px; }
+
+    .result-card { animation: slideUp .4s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes slideUp { from { opacity:0; transform:translateY(15px); } to { opacity:1; transform:translateY(0); } }
+
+    .result-meta {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .badge {
+      padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; font-family: var(--display);
+      text-transform: uppercase; letter-spacing: .5px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .badge-ok      { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.3);  }
+    .badge-err     { background: rgba(239,68,68,.15);  color: #f87171; border: 1px solid rgba(239,68,68,.3);  }
+    .badge-cached  { background: rgba(99,102,241,.15); color: #818cf8; border: 1px solid rgba(99,102,241,.3); }
+    .badge-lang    { background: rgba(30,41,59,0.8); color: var(--text); border: 1px solid var(--border); font-family: var(--mono); }
+
+    .exec-time { margin-left: auto; font-size: 13px; color: var(--muted); font-family: var(--mono); background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 6px; }
+
+    .output-section { margin-bottom: 20px; }
+    .output-label { font-family: var(--display); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .output-label::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+    
+    .output-block {
+      background: rgba(2, 6, 23, 0.4); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 20px; font-family: var(--mono); font-size: 14px; line-height: 1.6;
+      color: var(--text); white-space: pre-wrap; word-break: break-all;
+      max-height: 250px; overflow-y: auto; box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .output-block::-webkit-scrollbar { width: 8px; height: 8px; }
+    .output-block::-webkit-scrollbar-track { background: transparent; }
+    .output-block::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 4px; }
+    .output-block::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.4); }
+    
+    .output-block.stderr { border-color: rgba(239,68,68,.3); color: #fca5a5; background: rgba(239,68,68,0.05); }
+    .output-block.empty  { color: rgba(148, 163, 184, 0.5); font-style: italic; }
+
+    /* ── History ──────────────────────────────────────────── */
+    .history-panel {
+      border-top: 1px solid var(--border);
+      padding: 16px 24px;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.3);
+    }
+    .history-label { font-family: var(--display); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+    .history-list { display: flex; flex-direction: column; gap: 6px; max-height: 140px; overflow-y: auto; padding-right: 4px; }
+    .history-list::-webkit-scrollbar { width: 6px; }
+    .history-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 3px; }
+    
+    .history-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px;
+      cursor: pointer; font-size: 13px; font-family: var(--mono); color: var(--muted);
+      background: rgba(30, 41, 59, 0.4); border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .history-item:hover { background: rgba(51, 65, 85, 0.6); color: var(--text); border-color: rgba(255,255,255,0.05); transform: translateX(2px); }
+    .history-item .h-lang { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-family: var(--display); letter-spacing: 0.5px; }
+    .history-item .h-code { flex:1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-item .h-exit { font-size: 12px; font-weight: bold; }
+    .history-item .h-exit.ok  { color: #34d399; }
+    .history-item .h-exit.err { color: #f87171; }
+  </style>
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+<div class="app">
+
+  <header>
+    <div class="logo">🧩</div>
+    <div class="header-text">
+      <h1>Polyglot Sandbox</h1>
+      <p>Isolated code execution platform</p>
+    </div>
+    <div class="status-pill" id="status-pill">
+      <span class="status-dot"></span>
+      <span id="status-text">Connecting…</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ── LEFT: Editor ─────────────────────────────────── -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Editor</h2>
+        <div class="lang-tabs">
+          <button class="lang-btn active" data-lang="python"  onclick="setLang('python')">🐍 Python</button>
+          <button class="lang-btn"        data-lang="nodejs"  onclick="setLang('nodejs')">⚡ Node.js</button>
+          <button class="lang-btn"        data-lang="c"       onclick="setLang('c')">⚙️ C</button>
+          <button class="lang-btn"        data-lang="cpp"     onclick="setLang('cpp')">🚀 C++</button>
+          <button class="lang-btn"        data-lang="java"    onclick="setLang('java')">☕ Java</button>
+        </div>
+      </div>
+
+      <div class="editor-wrap">
+        <textarea id="code-editor" spellcheck="false"
+          placeholder="# Write your code here and click ▶ Run…"
+          onkeydown="handleTab(event)"
+          oninput="updateCharCount()"></textarea>
+      </div>
+
+      <div class="panel-header" style="border-top: 1px solid var(--border); padding: 12px 24px;">
+        <h2>Standard Input</h2>
+      </div>
+      <div class="editor-wrap" style="flex: 0 0 120px; min-height: 120px; border-bottom: none;">
+        <textarea id="input-editor" spellcheck="false" placeholder="Provide standard input (optional)…"></textarea>
+      </div>
+
+      <div class="toolbar">
+        <button class="run-btn" id="run-btn" onclick="runCode()">
+          <span id="run-icon">▶</span>
+          <span id="run-label">Run</span>
+        </button>
+        <button class="clear-btn" onclick="clearEditor()">Clear</button>
+        <span class="char-count" id="char-count">0 chars</span>
+      </div>
+    </div>
+
+    <!-- ── RIGHT: Output ────────────────────────────────── -->
+    <div class="panel output-panel">
+      <div class="panel-header">
+        <h2>Output</h2>
+      </div>
+
+      <div class="output-body" id="output-body">
+        <div class="placeholder">
+          <span class="icon">🚀</span>
+          <p>Write some code and click <strong>Run</strong><br>to execute it in an isolated container.</p>
+        </div>
+      </div>
+
+      <div class="history-panel">
+        <div class="history-label">Run History</div>
+        <div class="history-list" id="history-list">
+          <div style="font-size:12px;color:var(--muted);font-style:italic">No runs yet</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+  const EXAMPLES = {
+    python: `# Python — Hello World
+print("Hello from Python! 🐍")
+
+# Simple computation
+nums = [1, 2, 3, 4, 5]
+print(f"Sum: {sum(nums)}")
+print(f"Squares: {[x**2 for x in nums]}")`,
+    nodejs: `// Node.js — Hello World
+console.log("Hello from Node.js! ⚡");
+
+// Simple computation
+const nums = [1, 2, 3, 4, 5];
+console.log("Sum:", nums.reduce((a, b) => a + b, 0));
+console.log("Squares:", nums.map(x => x * x));`,
+    c: `// C — Hello World
+#include <stdio.h>
+
+int main() {
+    printf("Hello from C! ⚙️\\n");
+    
+    // Simple computation
+    int nums[] = {1, 2, 3, 4, 5};
+    int sum = 0;
+    for(int i = 0; i < 5; i++) sum += nums[i];
+    printf("Sum: %d\\n", sum);
+    
+    return 0;
+}`,
+    cpp: `// C++ — Hello World
+#include <iostream>
+#include <vector>
+#include <numeric>
+
+int main() {
+    std::cout << "Hello from C++! 🚀\\n";
+    
+    // Simple computation
+    std::vector<int> nums = {1, 2, 3, 4, 5};
+    int sum = std::accumulate(nums.begin(), nums.end(), 0);
+    std::cout << "Sum: " << sum << "\\n";
+    
+    return 0;
+}`,
+    java: `// Java — Hello World
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello from Java! ☕");
+        
+        // Simple computation
+        int[] nums = {1, 2, 3, 4, 5};
+        int sum = Arrays.stream(nums).sum();
+        System.out.println("Sum: " + sum);
+    }
+}`
+  };
+
+  let currentLang = "python";
+  let history = [];
+
+  // ── Init ──────────────────────────────────────────────────
+  document.getElementById("code-editor").value = EXAMPLES.python;
+  updateCharCount();
+  checkHealth();
+
+  async function checkHealth() {
+    const pill = document.getElementById("status-pill");
+    const text = document.getElementById("status-text");
+    try {
+      const r = await fetch("/health");
+      if (r.ok) {
+        text.textContent = "API Online";
+        pill.style.background = "rgba(63,185,80,.12)";
+        pill.style.borderColor = "rgba(63,185,80,.25)";
+        pill.style.color = "var(--accent2)";
+        pill.querySelector(".status-dot").style.background = "var(--accent2)";
+      } else { throw new Error(); }
+    } catch {
+      text.textContent = "API Offline";
+      pill.style.background = "rgba(248,81,73,.12)";
+      pill.style.borderColor = "rgba(248,81,73,.25)";
+      pill.style.color = "var(--warn)";
+      pill.querySelector(".status-dot").style.background = "var(--warn)";
+    }
+  }
+
+  // ── Language switch ────────────────────────────────────────
+  function setLang(lang) {
+    currentLang = lang;
+    document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+    const editor = document.getElementById("code-editor");
+    const placeholders = {
+      python: "# Write your Python code here…",
+      nodejs: "// Write your Node.js code here…",
+      c: "// Write your C code here…",
+      cpp: "// Write your C++ code here…",
+      java: "// Write your Java code here…"
+    };
+    editor.placeholder = placeholders[lang] || "// Write your code here…";
+    editor.value = EXAMPLES[lang];
+    updateCharCount();
+  }
+
+  function updateCharCount() {
+    const len = document.getElementById("code-editor").value.length;
+    document.getElementById("char-count").textContent = `${len.toLocaleString()} / 50,000 chars`;
+  }
+
+  function handleTab(e) {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    const el = e.target;
+    const s = el.selectionStart, end = el.selectionEnd;
+    el.value = el.value.substring(0, s) + "    " + el.value.substring(end);
+    el.selectionStart = el.selectionEnd = s + 4;
+    updateCharCount();
+  }
+
+  function clearEditor() {
+    document.getElementById("code-editor").value = "";
+    updateCharCount();
+  }
+
+  // ── Run ───────────────────────────────────────────────────
+  async function runCode() {
+    const code = document.getElementById("code-editor").value.trim();
+    const input = document.getElementById("input-editor").value;
+    if (!code) return;
+
+    const btn = document.getElementById("run-btn");
+    const icon = document.getElementById("run-icon");
+    const label = document.getElementById("run-label");
+
+    btn.disabled = true;
+    icon.outerHTML = '<span class="spinner" id="run-icon"></span>';
+    label.textContent = "Running…";
+
+    const t0 = Date.now();
+
+    try {
+      const res = await fetch("/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: currentLang, code, input })
+      });
+      const data = await res.json();
+      const elapsed = Date.now() - t0;
+      renderResult(data, elapsed, currentLang, code);
+    } catch (err) {
+      renderError(err.message);
+    } finally {
+      btn.disabled = false;
+      document.getElementById("run-icon").outerHTML = '<span id="run-icon">▶</span>';
+      label.textContent = "Run";
+    }
+  }
+
+  function renderResult(data, elapsed, lang, code) {
+    const { stdout, stderr, exitCode, cached } = data;
+    const ok = exitCode === 0;
+
+    const badges = [
+      `<span class="badge badge-lang">${lang}</span>`,
+      `<span class="badge ${ok ? 'badge-ok' : 'badge-err'}">${ok ? '✓ Exit ' + exitCode : '✗ Exit ' + exitCode}</span>`,
+      cached ? `<span class="badge badge-cached">⚡ Cached</span>` : "",
+    ].filter(Boolean).join("");
+
+    document.getElementById("output-body").innerHTML = `
+      <div class="result-card">
+        <div class="result-meta">
+          ${badges}
+          <span class="exec-time">${cached ? "from cache" : elapsed + " ms"}</span>
+        </div>
+
+        <div class="output-section">
+          <div class="output-label">stdout</div>
+          <div class="output-block ${!stdout ? 'empty' : ''}">${stdout ? escHtml(stdout) : '(empty)'}</div>
+        </div>
+
+        <div class="output-section">
+          <div class="output-label">stderr</div>
+          <div class="output-block stderr ${!stderr ? 'empty' : ''}">${stderr ? escHtml(stderr) : '(empty)'}</div>
+        </div>
+      </div>`;
+
+    addHistory(lang, code, exitCode);
+  }
+
+  function renderError(msg) {
+    document.getElementById("output-body").innerHTML = `
+      <div class="result-card">
+        <div class="result-meta"><span class="badge badge-err">✗ Network Error</span></div>
+        <div class="output-section">
+          <div class="output-block stderr">${escHtml(msg)}</div>
+        </div>
+      </div>`;
+  }
+
+  function addHistory(lang, code, exitCode) {
+    const entry = { lang, code, exitCode, ts: Date.now() };
+    history.unshift(entry);
+    if (history.length > 10) history.pop();
+
+    function getLangMeta(l) {
+      switch(l) {
+        case 'python': return { label: 'Py', bg: 'rgba(59,130,246,.2)', color: 'var(--python)' };
+        case 'nodejs': return { label: 'JS', bg: 'rgba(34,197,94,.2)', color: 'var(--nodejs)' };
+        case 'c': return { label: 'C', bg: 'rgba(85,85,85,.2)', color: 'var(--c)' };
+        case 'cpp': return { label: 'C++', bg: 'rgba(0,89,156,.2)', color: 'var(--cpp)' };
+        case 'java': return { label: 'Java', bg: 'rgba(176,114,25,.2)', color: 'var(--java)' };
+        default: return { label: l, bg: 'rgba(139,148,158,.2)', color: 'var(--muted)' };
+      }
+    }
+
+    const list = document.getElementById("history-list");
+    list.innerHTML = history.map((h, i) => {
+      const meta = getLangMeta(h.lang);
+      return `
+      <div class="history-item" onclick="loadHistory(${i})">
+        <span class="h-lang" style="background:${meta.bg};color:${meta.color}">${meta.label}</span>
+        <span class="h-code">${escHtml(h.code.split('\n')[0])}</span>
+        <span class="h-exit ${h.exitCode === 0 ? 'ok' : 'err'}">${h.exitCode === 0 ? '✓' : '✗'}</span>
+      </div>`;
+    }).join("");
+  }
+
+  function loadHistory(i) {
+    const h = history[i];
+    setLang(h.lang);
+    document.getElementById("code-editor").value = h.code;
+    updateCharCount();
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Keyboard shortcut: Ctrl+Enter / Cmd+Enter to run ──────
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runCode();
+  });
+</script>
+</body>
+</html>
